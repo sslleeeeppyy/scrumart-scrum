@@ -22,14 +22,14 @@ backup, restore | PostgreSQL 16 | pg_dump и psql по запросу
 Один проект, один спринт, четыре вымышленных участника. Входа и разграничения прав нет. Используйте только тестовые данные в изолированной среде.
 
 ## Запуск
-Нужны Git, Docker с Compose v2 и свободный порт 8080. До публикации используйте локальную ветку lab6 и собранный образ вместо клонирования с GitHub.
+Нужны Git, Docker с Compose v2 и свободный порт 8080.
 
 После первого блока создайте задачу через «Новая задача». После второго проверьте этап «Не указан». Третий блок выполняйте только в тестовом проекте. Дождитесь успешной копии и проверьте backup/app.sql перед down -v, который удалит том.
 
 ```text
 Репозиторий: https://github.com/sslleeeeppyy/scrumart-scrum
 Ветка: lab6
-Pull Request: ожидает одобрения публикации
+Pull Request: https://github.com/sslleeeeppyy/scrumart-scrum/pull/6
 Образ: nikitavrazhkin/mispisit-lab1:0.0.6
 Адрес: http://localhost:8080
 
@@ -51,3 +51,5 @@ docker compose up -d
 Выполните `docker compose run --rm backup`. Храните backup/app.sql отдельно от сервера. Для замены тестовой базы остановите приложение командой `docker compose stop app`, выполните `docker compose run --rm restore`, затем `docker compose up -d`.
 ## Версии
 [История изменений](CHANGELOG.md)
+
+[Образ на Docker Hub](https://hub.docker.com/r/nikitavrazhkin/mispisit-lab1/tags?name=0.0.6)
