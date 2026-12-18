@@ -19,12 +19,12 @@ db | PostgreSQL 16, pg 8.16.3 | Хранение данных в dbdata
 Один проект, один спринт, четыре вымышленных участника. Входа и разграничения прав нет. Используйте только тестовые данные в изолированной среде.
 
 ## Запуск
-Нужны Git, Docker с Compose v2 и свободный порт 8080. До публикации используйте локальную ветку lab5 и собранный образ вместо клонирования с GitHub.
+Нужны Git, Docker с Compose v2 и свободный порт 8080.
 
 ```text
 Репозиторий: https://github.com/sslleeeeppyy/scrumart-scrum
 Ветка: lab5
-Pull Request: ожидает одобрения публикации
+Pull Request: https://github.com/sslleeeeppyy/scrumart-scrum/pull/5
 Образ: nikitavrazhkin/mispisit-lab1:0.0.5
 Адрес: http://localhost:8080
 
@@ -32,3 +32,5 @@ git clone -b lab5 https://github.com/sslleeeeppyy/scrumart-scrum
 cd scrumart-scrum
 docker compose up -d
 ```
+
+[Образ на Docker Hub](https://hub.docker.com/r/nikitavrazhkin/mispisit-lab1/tags?name=0.0.5)
