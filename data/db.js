@@ -1,7 +1,3 @@
-// Постоянное хранение Scrum-проекта ScrumArt в PostgreSQL (сервис db в docker-compose.yml).
-// Приложение само создаёт таблицы при запуске (CREATE TABLE IF NOT EXISTS),
-// поэтому после первого `docker compose up -d` бэклог и доска пустые.
-
 const { Pool, types } = require('pg');
 
 // Поле DATE отдаём строкой 'ГГГГ-ММ-ДД', без перевода в часовой пояс
@@ -15,90 +11,13 @@ const PRIORITIES = ['Высокий', 'Средний', 'Низкий'];
 const STATUSES = ['К выполнению', 'В работе', 'Готово'];
 const ROLES = ['Продюсер', 'Режиссёр', 'Оператор', 'Монтажёр'];
 
-// Справочные строки — часть структуры, а не демо-записи:
-// без команды не из кого выбрать исполнителя, без текущего спринта некуда переносить задачи.
-const TEAM = [
-  ['Анна Смирнова', 'Продюсер'],
-  ['Илья Котов', 'Режиссёр'],
-  ['Денис Орлов', 'Оператор'],
-  ['Мария Лебедева', 'Монтажёр'],
-];
-// Ёмкость 21 SP — velocity команды из второй работы
-const SPRINT = { number: 1, goal: 'Пре-продакшн: сценарий, раскадровка, подготовка к съёмке', start: '2026-11-16', end: '2026-11-27', capacity: 21 };
-
-const SCHEMA = `
--- USER третьего курса без email и password_hash: входа в систему в этой версии нет
-CREATE TABLE IF NOT EXISTS users (
-  id    SERIAL PRIMARY KEY,
-  name  TEXT NOT NULL UNIQUE,
-  role  TEXT NOT NULL CHECK (role IN ('Продюсер', 'Режиссёр', 'Оператор', 'Монтажёр'))
-);
-
--- SPRINT третьего курса без project_id: проект в этой версии один
-CREATE TABLE IF NOT EXISTS sprints (
-  id          SERIAL PRIMARY KEY,
-  number      INTEGER NOT NULL UNIQUE,
-  goal        TEXT NOT NULL,
-  start_date  DATE NOT NULL,
-  end_date    DATE NOT NULL,
-  capacity    INTEGER NOT NULL CHECK (capacity > 0)
-);
-
--- TASK третьего курса: признак «в спринте» заменён ссылкой sprint_id (NULL — задача в бэклоге)
-CREATE TABLE IF NOT EXISTS tasks (
-  id            SERIAL PRIMARY KEY,
-  title         TEXT NOT NULL CHECK (title <> '' AND length(title) <= 120),
-  assignee_id   INTEGER REFERENCES users(id) ON DELETE SET NULL,
-  story_points  INTEGER NOT NULL CHECK (story_points IN (1, 2, 3, 5, 8, 13, 21)),
-  priority      TEXT NOT NULL CHECK (priority IN ('Высокий', 'Средний', 'Низкий')),
-  status        TEXT NOT NULL DEFAULT 'К выполнению' CHECK (status IN ('К выполнению', 'В работе', 'Готово')),
-  sprint_id     INTEGER REFERENCES sprints(id) ON DELETE SET NULL,
-  created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
-);
-
--- Новая таблица: отказ по ёмкости спринта сохраняется и переживает перезапуск
-CREATE TABLE IF NOT EXISTS sprint_refusals (
-  id            SERIAL PRIMARY KEY,
-  task_id       INTEGER NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
-  sprint_id     INTEGER NOT NULL REFERENCES sprints(id) ON DELETE CASCADE,
-  attempted_by  INTEGER REFERENCES users(id) ON DELETE SET NULL,
-  sprint_load   INTEGER NOT NULL,
-  capacity      INTEGER NOT NULL,
-  created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
-);
-CREATE TABLE IF NOT EXISTS notifications (
- id SERIAL PRIMARY KEY,
- task_id INTEGER NOT NULL UNIQUE REFERENCES tasks(id) ON DELETE CASCADE,
- created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
- read_at TIMESTAMPTZ
-);
-`;
-
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
-// База в соседнем контейнере может стартовать дольше приложения —
-// повторяем попытку подключения, пока она не начнёт принимать запросы.
-async function init({ attempts = 30, delayMs = 2000 } = {}) {
-  for (let i = 1; ; i++) {
-    try {
-      await pool.query('SELECT 1');
-      break;
-    } catch (err) {
-      if (i >= attempts) throw err;
-      console.log(`База ещё не готова (${err.code || err.message}), попытка ${i}/${attempts}…`);
-      await sleep(delayMs);
-    }
-  }
-  await pool.query(SCHEMA);
-  for (const [name, role] of TEAM) {
-    await pool.query('INSERT INTO users (name, role) VALUES ($1, $2) ON CONFLICT (name) DO NOTHING', [name, role]);
-  }
-  await pool.query(
-    `INSERT INTO sprints (number, goal, start_date, end_date, capacity)
-     VALUES ($1, $2, $3, $4, $5) ON CONFLICT (number) DO NOTHING`,
-    [SPRINT.number, SPRINT.goal, SPRINT.start, SPRINT.end, SPRINT.capacity],
-  );
-  console.log('Схема базы готова');
+const stages = ['Не указан','Подготовка','Съёмка','Монтаж'];
+async function init() {
+  const knex = require('knex')({client:'pg', connection:process.env.DATABASE_URL});
+  try {
+    const [,files] = await knex.migrate.latest({directory:require('path').join(__dirname,'../migrations')});
+    console.log('Применено миграций:', files.length);
+  } finally { await knex.destroy(); }
 }
 
 // ---------- чтение ----------
@@ -121,7 +40,7 @@ async function currentSprint() {
 }
 
 const TASK_SELECT = `
-  SELECT t.id, t.title, t.story_points AS "storyPoints", t.priority, t.status,
+  SELECT t.id, t.title, t.story_points AS "storyPoints", t.priority, t.stage, t.status,
          t.sprint_id AS "sprintId", t.created_at AS "createdAt",
          t.assignee_id AS "assigneeId", COALESCE(u.name, 'Не назначен') AS assignee, u.role AS "assigneeRole"
   FROM tasks t LEFT JOIN users u ON u.id = t.assignee_id`;
@@ -146,12 +65,12 @@ async function findTask(id) {
 
 // ---------- изменение ----------
 
-async function addTask({ title, assigneeId, storyPoints, priority }) {
+async function addTask({ title, assigneeId, storyPoints, priority, stage = stages[0] }) {
   const { rows } = await pool.query(
     `WITH added AS (
-      INSERT INTO tasks (title, assignee_id, story_points, priority) VALUES ($1, $2, $3, $4) RETURNING id
+      INSERT INTO tasks (title, assignee_id, story_points, priority, stage) VALUES ($1, $2, $3, $4, $5) RETURNING id
     ) INSERT INTO notifications(task_id) SELECT id FROM added RETURNING task_id AS id`,
-    [title, assigneeId, storyPoints, priority],
+    [title, assigneeId, storyPoints, priority, stage],
   );
   return rows[0].id;
 }
@@ -231,7 +150,7 @@ async function refusalCount() {
 
 module.exports = {
   FIBONACCI, PRIORITIES, STATUSES, ROLES,
-  pool, init,
+  pool, init, stages,
   getUsers, currentSprint, backlogTasks, sprintTasks, findTask,
   addTask, moveToSprint, nextStatus, getRefusal, refusalCount,
 };

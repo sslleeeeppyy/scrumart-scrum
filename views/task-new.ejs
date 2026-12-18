@@ -38,6 +38,13 @@
             <% if (errors.assigneeId) { %><div class="invalid-feedback"><%= errors.assigneeId %></div><% } %>
           </div>
 
+          <div class="mb-3">
+            <label for="stage" class="form-label fw-medium">Этап производства</label>
+            <select id="stage" name="stage" class="form-select">
+              <% stages.forEach(s => { %><option <%= form.stage === s ? 'selected' : '' %>><%= s %></option><% }) %>
+            </select>
+            <% if (errors.stage) { %><div class="text-danger"><%= errors.stage %></div><% } %>
+          </div>
           <div class="row g-3 mb-4">
             <div class="col-sm-6">
               <label class="form-label fw-medium" for="storyPoints">Оценка, story points</label>

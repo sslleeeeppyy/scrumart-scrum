@@ -32,7 +32,7 @@ const fmtDate = (d) => (d ? String(d).slice(0, 10).split('-').reverse().join('.'
 app.use(ah(async (req, res, next) => {
   const [sprint, users] = await Promise.all([db.currentSprint(), db.getUsers()]);
   Object.assign(res.locals, {
-    product, path: req.path, fmtDate, sprint, users,
+    stages: db.stages, product, path: req.path, fmtDate, sprint, users,
     currentUser: users[0], // демо-вход: продюсер (входа в систему в этой версии нет)
     FIBONACCI: db.FIBONACCI, PRIORITIES: db.PRIORITIES, STATUSES: db.STATUSES,
   });
@@ -65,7 +65,7 @@ app.use((err, req, res, next) => {
   );
 });
 
-// Сначала дожидаемся базы и создаём схему, потом принимаем запросы.
+// Сначала дожидаемся базы и применяем миграции, потом принимаем запросы.
 // 0.0.0.0 — чтобы страница открывалась снаружи контейнера.
 db.init()
   .then(() => {

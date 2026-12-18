@@ -27,13 +27,14 @@
   <div class="table-responsive">
     <table class="table table-hover align-middle mb-0">
       <thead class="table-light">
-        <tr><th class="ps-3">№</th><th>Задача</th><th>Исполнитель</th><th class="text-center">SP</th><th>Приоритет</th><th class="text-end pe-3"></th></tr>
+        <tr><th class="ps-3">№</th><th>Задача</th><th>Этап производства</th><th>Исполнитель</th><th class="text-center">SP</th><th>Приоритет</th><th class="text-end pe-3"></th></tr>
       </thead>
       <tbody>
       <% tasks.forEach((t) => { %>
         <tr class="<%= t.id === created ? 'table-success' : '' %>">
           <td class="ps-3 text-secondary"><%= t.id %></td>
           <td class="fw-medium"><%= t.title %></td>
+          <td><%= t.stage %></td>
           <td><% if (t.assigneeRole) { %><%= t.assignee %> <span class="text-secondary small">· <%= t.assigneeRole.toLowerCase() %></span><% } else { %><span class="text-secondary">Не назначен</span><% } %></td>
           <td class="text-center"><span class="badge rounded-pill text-bg-primary sp-badge"><%= t.storyPoints %></span></td>
           <td><span class="badge <%= ['text-bg-danger', 'text-bg-warning', 'text-bg-secondary'][PRIORITIES.indexOf(t.priority)] %>"><%= t.priority %></span></td>

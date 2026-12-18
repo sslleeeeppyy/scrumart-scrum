@@ -28,10 +28,12 @@ router.post('/tasks', ah(async (req, res) => {
     assigneeId: req.body.assigneeId ? Number(req.body.assigneeId) : null,
     storyPoints: Number(req.body.storyPoints),
     priority: req.body.priority,
+    stage: req.body.stage ?? db.stages[0],
   };
 
   // Ошибки по полям — чтобы показать каждую под своим полем формы
   const errors = {};
+  if (!db.stages.includes(form.stage)) errors.stage = 'Выберите этап производства.';
   if (!form.title) errors.title = 'Укажите название задачи.';
   else if (form.title.length > 120) errors.title = 'Название задачи — не длиннее 120 символов.';
   if (!db.FIBONACCI.includes(form.storyPoints)) {
