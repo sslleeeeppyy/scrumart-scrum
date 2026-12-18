@@ -1,0 +1,16 @@
+<%- include('partials/header') %>
+<h1 class="h3">Уведомления</h1>
+<p class="text-secondary">Новые задачи команды · непрочитанных: <%= items.filter(i => !i.read_at).length %></p>
+<div class="list-group shadow-sm">
+<% if (!items.length) { %>
+<div class="list-group-item p-4"><h2 class="h5">Уведомлений пока нет</h2>
+<a href="/tasks/new">Создать задачу в бэклоге</a></div>
+<% } %>
+<% for (const i of items) { %>
+<div class="list-group-item p-4 d-flex flex-wrap gap-3 justify-content-between align-items-center">
+<div><span class="badge <%= i.read_at ? 'text-bg-secondary' : 'text-bg-primary' %>"><%= i.read_at ? 'Прочитано' : 'Новое' %></span>
+<small class="text-secondary ms-2"><%= i.created_at.toLocaleString('ru-RU',{timeZone:'Europe/Samara'}) %> · Ульяновск</small>
+<h2 class="h5 mt-2 mb-0">В бэклог добавлена задача №<%= i.task_id %> «<%= i.title %>» · <%= i.story_points %> SP</h2></div>
+<% if (!i.read_at) { %><form method="post" action="/notifications/<%= i.id %>/read"><button class="btn btn-outline-primary">Отметить прочитанным</button></form><% } %>
+</div><% } %></div>
+<%- include('partials/footer') %>

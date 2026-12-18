@@ -66,6 +66,12 @@ CREATE TABLE IF NOT EXISTS sprint_refusals (
   capacity      INTEGER NOT NULL,
   created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+CREATE TABLE IF NOT EXISTS notifications (
+ id SERIAL PRIMARY KEY,
+ task_id INTEGER NOT NULL UNIQUE REFERENCES tasks(id) ON DELETE CASCADE,
+ created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+ read_at TIMESTAMPTZ
+);
 `;
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -142,7 +148,9 @@ async function findTask(id) {
 
 async function addTask({ title, assigneeId, storyPoints, priority }) {
   const { rows } = await pool.query(
-    'INSERT INTO tasks (title, assignee_id, story_points, priority) VALUES ($1, $2, $3, $4) RETURNING id',
+    `WITH added AS (
+      INSERT INTO tasks (title, assignee_id, story_points, priority) VALUES ($1, $2, $3, $4) RETURNING id
+    ) INSERT INTO notifications(task_id) SELECT id FROM added RETURNING task_id AS id`,
     [title, assigneeId, storyPoints, priority],
   );
   return rows[0].id;

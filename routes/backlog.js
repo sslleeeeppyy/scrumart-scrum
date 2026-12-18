@@ -58,4 +58,15 @@ router.post('/backlog/:id/to-sprint', ah(async (req, res, next) => {
   res.redirect(303, `/sprint?added=${req.params.id}`);
 }));
 
+router.get('/notifications', ah(async (req, res) => {
+  const { rows } = await db.pool.query(`SELECT n.*, t.title, t.story_points
+    FROM notifications n JOIN tasks t ON n.task_id=t.id ORDER BY n.id DESC`);
+  res.render('notifications', { title: 'Уведомления', items: rows });
+}));
+
+router.post('/notifications/:id(\\d+)/read', ah(async (req, res) => {
+  await db.pool.query('UPDATE notifications SET read_at=now() WHERE id=$1 AND read_at IS NULL', [req.params.id]);
+  res.redirect(303, '/notifications');
+}));
+
 module.exports = router;
