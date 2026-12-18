@@ -1,0 +1,49 @@
+name: mispisit-vrazhkin
+
+services:
+  app:
+    image: nikitavrazhkin/mispisit-lab1:0.0.6
+    ports:
+      - "8080:8080"
+    environment:
+      DATABASE_URL: postgres://app:app@db:5432/app
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app
+      POSTGRES_DB: app
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+    healthcheck:
+      test: pg_isready -U app -d app
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  backup: &tools
+    image: postgres:16
+    profiles: [tools]
+    environment:
+      PGPASSWORD: app
+    volumes:
+      - ./backup:/backup
+    depends_on:
+      db:
+        condition: service_healthy
+    command: >
+      sh -ec "pg_dump -h db -U app -d app --clean --if-exists
+      -f /backup/app.tmp && mv /backup/app.tmp /backup/app.sql"
+  restore:
+    <<: *tools
+    command: >
+      psql -X -v ON_ERROR_STOP=1 -1 -h db -U app -d app
+      -f /backup/app.sql
+
+volumes:
+  dbdata:

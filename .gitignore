@@ -4,3 +4,5 @@ npm-debug.log*
 *.pdf
 ~$*
 .DS_Store
+
+backup/
