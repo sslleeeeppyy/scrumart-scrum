@@ -8,9 +8,12 @@ const router = express.Router();
 // Просмотр бэклога
 router.get('/backlog', ah(async (req, res) => {
   const created = Number(req.query.created) || null;
+  const filter = db.stages.includes(req.query.stage) ? req.query.stage : '';
+  const tasks = await db.backlogTasks();
   res.render('backlog', {
+    filter, total: tasks.length,
     title: 'Бэклог',
-    tasks: await db.backlogTasks(),
+    tasks: filter ? tasks.filter(t => t.stage === filter) : tasks,
     created,
     createdTask: created ? await db.findTask(created) : null,
   });

@@ -15,8 +15,20 @@
   </div>
 <% } %>
 
+<form action="/backlog" method="get" class="d-flex gap-3 flex-wrap align-items-center mb-3 bg-white p-3 rounded shadow-sm">
+  <label for="filter" class="fw-semibold"><i class="bi bi-funnel me-1"></i>Этап производства</label>
+  <select id="filter" name="stage" class="form-select w-auto">
+    <option value="">Все этапы</option>
+    <% for (const stage of stages) { %><option <%= filter === stage ? 'selected' : '' %>><%= stage %></option><% } %>
+  </select>
+  <button class="btn btn-primary">Применить</button>
+  <a href="/backlog">Сбросить</a>
+  <span class="ms-auto text-secondary">Показано задач: <b><%= tasks.length %> из <%= total %></b></span>
+</form>
 <div class="card border-0 shadow-sm">
-<% if (tasks.length === 0) { %>
+<% if (!tasks.length && filter) { %>
+  <div class="empty-state">На этапе «<%= filter %>» нет задач. <a href="/backlog">Показать весь бэклог</a></div>
+<% } else if (tasks.length === 0) { %>
   <div class="empty-state">
     <i class="bi bi-inbox"></i>
     <h2 class="h5 mt-3">Бэклог пока пуст</h2>
