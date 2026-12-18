@@ -23,12 +23,12 @@ backup, restore | PostgreSQL 16 | pg_dump и psql по запросу
 Один проект, один спринт, четыре вымышленных участника. Входа и разграничения прав нет. Используйте только тестовые данные в изолированной среде.
 
 ## Быстрая установка
-Нужны Git, Docker с Compose v2 и свободный порт 8080. До публикации используйте локальную ветку lab7 и собранный образ вместо клонирования с GitHub.
+Нужны Git, Docker с Compose v2 и свободный порт 8080.
 
 ```text
 Репозиторий: https://github.com/sslleeeeppyy/scrumart-scrum
 Ветка: lab7
-Pull Request: ожидает одобрения публикации
+Pull Request: https://github.com/sslleeeeppyy/scrumart-scrum/pull/7
 Образ: nikitavrazhkin/mispisit-lab1:0.0.7
 Адрес: http://localhost:8080
 
@@ -50,3 +50,8 @@ docker compose up -d
 - [CONTRIBUTING.md](CONTRIBUTING.md)
 - [AGENTS.md](AGENTS.md)
 - [LICENSE](LICENSE)
+[Образ на Docker Hub](https://hub.docker.com/r/nikitavrazhkin/mispisit-lab1/tags?name=0.0.7)
+
+## Задачи на развитие
+- [Права студии и заказчика](https://github.com/sslleeeeppyy/scrumart-scrum/issues/8)
+- [Проверка резервных копий](https://github.com/sslleeeeppyy/scrumart-scrum/issues/9)
